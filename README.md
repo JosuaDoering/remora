@@ -20,7 +20,8 @@ which is the arrangement here as well: Remora reads the desk and never changes i
 > and Remora's state over OSC, so Companion buttons can show the rack. 0.3.0 added Yamaha DM7 and DM3, and Allen & Heath Qu, SQ, dLive and Avantis; 0.4.0 the Yamaha
 > RIVAGE PM, the Behringer X32 / Midas M32 and Wing, SuperRack over ProLink, and nine plug-in hosts
 > besides SuperRack: REAPER, Ableton Live, Logic Pro, MainStage, LiveProfessor, Gig Performer,
-> VSTHost, Cantabile and VST Live. The DM3 has since been run on a desk. Apart from the QL, SQ,
+> VSTHost, Cantabile and VST Live. 0.8.0 supports the Yamaha DM3, run on a desk, and follows its
+> SEL key over the port DM3 Editor uses. Apart from the QL, SQ,
 > X32 / M32 and DM3, those desks and hosts are experimental: built from the manuals and not yet tried on a desk or in the host. The full list of
 > what has and hasn't been run is at the bottom.
 
@@ -361,7 +362,7 @@ The code is a core plus a module for each desk and each plug-in host.
 <!-- status -->
 ## What has been run
 
-On main, unreleased (2026-12-14):
+In 0.8.0 (2026-12-14):
 
 - **Yamaha DM3: follows SEL.** RCP has no selected channel on a DM, but the editor port (TCP
   50368) reports every SEL press, on the surface or the screen. Remora connects to it, asks once
