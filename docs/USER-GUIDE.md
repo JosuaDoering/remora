@@ -16,9 +16,10 @@ or press a key; there's a check in the code that refuses to send anything but a 
 > Behringer X32 / Midas M32 have reported it working, so it's supported too. New in 0.6.0: Auto
 > build (experimental) and Remora's state for Companion buttons. New in 0.7.0: a Windows port
 > (experimental), in the source only, so the download is still the macOS app. New in 0.7.1: a
-> Yamaha DM3's or DM7's main stereo bus is a channel you can map. Every other desk and
+> Yamaha DM3's or DM7's main stereo bus is a channel you can map. The DM3 has since been run on a
+> desk, so it's supported. Every other desk and
 > plug-in host is experimental: built from the makers' documents and not yet tried on the real
-> thing. That's the Yamaha CL, DM7, DM3 and RIVAGE PM, the Allen & Heath Qu, dLive and Avantis, the
+> thing. That's the Yamaha CL, DM7 and RIVAGE PM, the Allen & Heath Qu, dLive and Avantis, the
 > Behringer Wing, and nine plug-in hosts besides SuperRack. If you try one, I'd like to hear how it
 > went: <https://stoatworks-labs.com/feedback/>.
 
@@ -52,7 +53,7 @@ Pick **Yamaha QL** for a QL and **Yamaha CL** for a CL. They're the same code; t
 marked experimental because it hasn't met a CL. If the desk turns out to be the other kind, the
 status line says so.
 
-### Yamaha DM7 and DM3 (experimental)
+### Yamaha DM3 and DM7 (DM7 experimental)
 
 Yamaha doesn't document any way to read the selected channel on a DM, so Remora follows cue instead.
 On the desk, turn on **[CUE] > [SEL] Link** in Setup › Preferences, so that cueing a channel selects
@@ -60,6 +61,9 @@ it too. Then the channel you cue is the rack you get. Names come from the desk o
 Remora asks the desk which model it is and reads that model's channels: inputs, mixes, matrices
 and the stereo bus (Main 1; a DM7's Stereo A and B are Main 1 and 2), and a DM3's stereo inputs and
 FX returns. There are no learned controls from a DM yet.
+
+This has been run on a DM3: names, and cue on inputs and the stereo bus. A DM7 runs the same code
+from Yamaha's parameter lists but hasn't been tried.
 
 ### Yamaha RIVAGE PM (experimental)
 
@@ -461,7 +465,9 @@ The Allen & Heath SQ's remote port was worked out on an SQ-5 and used on a show 
 SuperRack over ProLink. The Behringer X32/M32 is built from documents, and people using it on their
 desks have reported it working.
 
-From documents only, with unit tests: the Yamaha CL, DM7, DM3 and RIVAGE PM, the Allen & Heath Qu,
+The Yamaha DM3 was run on a desk (2026-12-14): names, and cue on inputs and the stereo bus.
+
+From documents only, with unit tests: the Yamaha CL, DM7 and RIVAGE PM, the Allen & Heath Qu,
 dLive and Avantis and the SQ's MIDI, and the Behringer Wing. The CL, DM, PM, Avantis, dLive, X32 and
 Wing have also run against fake desks in `tools/`, which answer as the documents describe and fail
 if Remora sends anything but a read. Learned controls from a real desk key or hardware controller haven't been tried.

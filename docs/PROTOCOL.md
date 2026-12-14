@@ -453,9 +453,10 @@ show, following an Allen & Heath SQ-5: 33 ShowRacks from the desk's selections a
 - A second console dialling in. Remora turns it away with Close 1002.
 - SoundGrid.
 
-## Yamaha DM7 and DM3 (experimental, from documents)
+## Yamaha DM7 and DM3 (run on a DM3; DM7 from documents)
 
-Nothing here has been run against a desk. Sources: the DM7 and DM3 reference manuals, Yamaha's DM7
+Run on a DM3 on 2026-12-14: `devinfo productname` answered `"DM3"`, names came back, and cue
+NOTIFYs on inputs and the stereo bus were followed. The DM7 hasn't been tried. Sources: the DM7 and DM3 reference manuals, Yamaha's DM7
 and DM3 OSC specifications (V1.1.0 and V1.0.0), and the RCP parameter lists that ship with
 Companion's Yamaha RCP module (v4.0.1).
 
@@ -478,8 +479,9 @@ Companion's Yamaha RCP module (v4.0.1).
 - **The stereo bus is `St`, listed by side.** The lists give a DM3 two `St` entries and a DM7
   four, with a cue switch for each. Remora takes them as L and R, as on a CL/QL: a DM3's stereo
   bus is Main 1, a DM7's Stereo A and B are Main 1 and 2. The name is read from the L side
-  (`St/Label/Name 0`, and `2` on a DM7), and a cue on either side is that bus. Which entry is which
-  hasn't been seen on a desk.
+  (`St/Label/Name 0`, and `2` on a DM7), and a cue on either side is that bus. On a DM3,
+  `St/Label/Name 0` gave the stereo bus's name ("Stereo") and cueing it followed Main 1; the
+  DM7's layout hasn't been seen.
 - Editor and StageMix share three connections between them. RCP is a separate port, and Remora
   doesn't take one of those three.
 

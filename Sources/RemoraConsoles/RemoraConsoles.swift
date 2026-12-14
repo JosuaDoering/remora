@@ -31,11 +31,12 @@ public enum RemoraConsoles {
                                             readPatches: c.settings.routingSettings.enabled, entry: .cl))
     }
 
-    /// Yamaha DM7 and DM3: RCP for names and cue, cue as the selection. Documents only.
+    /// Yamaha DM7 and DM3: RCP for names and cue, cue as the selection. Run on a DM3; the DM7 has
+    /// not been tried.
     public static let yamahaDM = ConsoleModuleEntry(ModuleInfo(
         id: "yamaha.dm", legacyIDs: [ConsoleKind.yamahaDM.rawValue], kind: .console,
-        title: "Yamaha DM7 / DM3", product: "DM7 / DM3", maker: "Yamaha", status: .experimental,
-        about: "RCP (TCP 49280) for channel names and cue. Yamaha documents no way to read the selected channel on a DM7 or DM3, so Remora follows the channel on cue instead: turn on [CUE] > [SEL] Link (Setup › Preferences), so cueing a channel selects it too, and the cue you press is the rack you get.",
+        title: "Yamaha DM7 / DM3", product: "DM7 / DM3", maker: "Yamaha", status: .supported,
+        about: "RCP (TCP 49280) for channel names and cue. Yamaha documents no way to read the selected channel on a DM7 or DM3, so Remora follows the channel on cue instead: turn on [CUE] > [SEL] Link (Setup › Preferences), so cueing a channel selects it too, and the cue you press is the rack you get. Run on a DM3: names, and cue on inputs and the stereo bus. The DM7 is read from the same parameter lists but has not been tried.",
         platforms: [.macOS, .windows, .linux], reach: .network, capabilities: [.follows, .names])
     ) { c in LinkConsoleModule(YamahaDMConsole(host: c.consoleHost, platform: c.platform)) }
 

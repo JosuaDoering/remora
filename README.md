@@ -20,8 +20,8 @@ which is the arrangement here as well: Remora reads the desk and never changes i
 > and Remora's state over OSC, so Companion buttons can show the rack. 0.3.0 added Yamaha DM7 and DM3, and Allen & Heath Qu, SQ, dLive and Avantis; 0.4.0 the Yamaha
 > RIVAGE PM, the Behringer X32 / Midas M32 and Wing, SuperRack over ProLink, and nine plug-in hosts
 > besides SuperRack: REAPER, Ableton Live, Logic Pro, MainStage, LiveProfessor, Gig Performer,
-> VSTHost, Cantabile and VST Live. Apart from the QL, SQ and X32 / M32, those desks and hosts are
-> experimental: built from the manuals and not yet tried on a desk or in the host. The full list of
+> VSTHost, Cantabile and VST Live. The DM3 has since been run on a desk. Apart from the QL, SQ,
+> X32 / M32 and DM3, those desks and hosts are experimental: built from the manuals and not yet tried on a desk or in the host. The full list of
 > what has and hasn't been run is at the bottom.
 
 ![Remora's Console settings, following a QL5](docs/screenshots/settings-console.png)
@@ -55,7 +55,7 @@ macOS builds are signed and notarised by Apple, so they open normally — no Gat
 |---|---|---|---|---|
 | Yamaha QL | the selected channel (SEL) | yes, over RCP | ON keys, faders, anything on the editor link | run on a QL1 |
 | Yamaha CL | the selected channel (SEL) | yes, over RCP | as the QL | experimental: the QL's code, not tried on a CL |
-| Yamaha DM7, DM3 | the channel on cue, with **[CUE] > [SEL] Link** on | yes, over RCP | none yet | experimental |
+| Yamaha DM7, DM3 | the channel on cue, with **[CUE] > [SEL] Link** on | yes, over RCP | none yet | run on a DM3; the DM7 not tried |
 | Yamaha RIVAGE PM | the channel on cue, A or B | yes, over RCP | none yet | experimental |
 | Allen & Heath Qu | the channel on PAFL, with **Sel follows PAFL** on | yes | soft keys, any MIDI the desk sends | experimental |
 | Allen & Heath dLive, Avantis | no | yes (Avantis: inputs 1–64) | soft keys and MIDI Strips set to send MIDI | experimental |
@@ -360,6 +360,13 @@ The code is a core plus a module for each desk and each plug-in host.
 
 <!-- status -->
 ## What has been run
+
+On main, unreleased (2026-12-14):
+
+- **Yamaha DM3, on a desk.** Remora connected over RCP (TCP 49280), read the model and channel
+  names, and followed cue on inputs 1–3 and the stereo bus (`Main 1 "Stereo"`), with **[CUE] >
+  [SEL] Link** on, driving SuperRack's racks. That confirms `St` entry 0 as the stereo bus. Stereo
+  inputs, FX returns, mixes and matrices weren't cued. The DM7 shares the code and is still untried.
 
 In 0.7.1 (2026-12-06):
 
@@ -737,7 +744,7 @@ As of 2026-11-05 (0.3.0):
 
 **Not yet run:**
 
-- **Any desk but the QL1 and the SQ-5, here.** The CL, DM7, DM3, RIVAGE PM, Qu, dLive, Avantis and
+- **Any desk but the QL1, the SQ-5 and the DM3, here.** The CL, DM7, RIVAGE PM, Qu, dLive, Avantis and
   Wing support, and the SQ's MIDI, are built from the makers' documents (Maillot's, for the Wing)
   and have only met unit tests and fake desks, apart from the one Wing Compact report above. The
   X32/M32 is built from Maillot's document too, and is supported on its users' reports; none has

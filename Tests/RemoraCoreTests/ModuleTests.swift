@@ -141,7 +141,7 @@ final class RegistryTests: XCTestCase {
     func testOnlyWhatHasRunIsSupported() {
         let r = ModuleRegistry.standard
         XCTAssertEqual(r.consoles.filter { $0.info.status == .supported }.map(\.info.id),
-                       ["yamaha.ql", "allenheath.sq", "behringer.x32"])
+                       ["yamaha.ql", "yamaha.dm", "allenheath.sq", "behringer.x32"])
         XCTAssertEqual(r.hosts.filter { $0.info.status == .supported }.map(\.info.id),
                        ["superrack.midi", "superrack.prolink"])
         // SuperRack's MIDI has run on macOS only: on Windows it is experimental.
