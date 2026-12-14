@@ -55,15 +55,20 @@ status line says so.
 
 ### Yamaha DM3 and DM7 (DM7 experimental)
 
-Yamaha doesn't document any way to read the selected channel on a DM, so Remora follows cue instead.
-On the desk, turn on **[CUE] > [SEL] Link** in Setup › Preferences, so that cueing a channel selects
-it too. Then the channel you cue is the rack you get. Names come from the desk over RCP (TCP 49280).
+On a DM3, Remora follows the selected channel: press SEL on a strip, or select it on the screen, and
+that's the rack you get. It reads the selection from the desk's editor port (TCP 50368), the one DM3
+Editor and StageMix use. Those share three connections, and Remora takes one, so with three of them
+already connected Remora can't get one.
+
+When it can't (that port isn't answering), and on a DM7, Remora follows cue instead. The log says
+which. On the desk, turn on **[CUE] > [SEL] Link** in Setup › Preferences, so that cueing a channel
+selects it too. Then the channel you cue is the rack you get. Names come from the desk over RCP (TCP 49280).
 Remora asks the desk which model it is and reads that model's channels: inputs, mixes, matrices
 and the stereo bus (Main 1; a DM7's Stereo A and B are Main 1 and 2), and a DM3's stereo inputs and
 FX returns. There are no learned controls from a DM yet.
 
-This has been run on a DM3: names, and cue on inputs and the stereo bus. A DM7 runs the same code
-from Yamaha's parameter lists but hasn't been tried.
+This has been run on a DM3: names, cue on inputs and the stereo bus, and SEL on the editor port. A
+DM7 runs the same code from Yamaha's parameter lists but hasn't been tried.
 
 ### Yamaha RIVAGE PM (experimental)
 

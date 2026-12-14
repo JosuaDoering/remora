@@ -462,9 +462,27 @@ Companion's Yamaha RCP module (v4.0.1).
 
 - **No documented selected channel.** The OSC is set-only (UDP 49900: `set`, events and scene
   commands, no replies), the MIDI is Control and Program Change only (fader and ON on a DM3), and the
-  editor and StageMix protocol isn't published. The RCP lists have gaps (DM7: 101 and 122–155
-  missing, highest 217; DM3: 122–144 missing, highest 173), so a selection parameter could be hiding
-  in one, but it isn't in what's listed.
+  editor and StageMix protocol isn't published. RCP has none either: the DM3's own list (`prmnum`
+  177, firmware V3.00, read 2026-12-14) has no selection parameter, and the gaps in Companion's list
+  answer `ERROR prminfo InternalError`.
+- **SEL on a DM3's editor port (TCP 50368), captured 2026-12-14 (V3.00).** The port DM3 Editor and
+  StageMix use. Frames are `tag[4] | u32 length | body`, big-endian. Events are `EEVT`:
+  `0x11 u32 | 03 01 01 04 | (0x14 u32 1 u32 0)×2 | 0x31 u32 name\0 | 0x31 u32 argument\0`, and the
+  receiver acks each one by sending it back with `03 01 10 04`. The desk sends `KeepAlive` about
+  once a second. On every SEL, on the surface or the touchscreen, the desk sends
+  `ChangeSelectedCH` `"CHINFO:<u32 in decimal>"`; selecting the strip already selected sends
+  nothing. `RequestSelectedCH` (empty argument) gets the selection at once. **No sync is needed:**
+  a bare connection that sends `RequestSelectedCH` and acks everything got the selection and every
+  SEL, live (inputs 9–13 in order). Remora sends nothing else there: not DM3 Editor's
+  `SetClientType "TYPE:Editor SYNCDIR:2"`, its category opens (`MPRO`, `MMIX`, …) or its 3.3 MB sync.
+- **CHINFO, a DM3's strip IDs:** a base per kind of strip plus the index (from 0) × 2^20, found by
+  pressing SEL on every strip. Inputs `0x0C0316C9` (16; the sync also lists all 16), stereo inputs
+  `0x140F7609` (2), FX returns `0x180B110C` (counted L/R as RCP counts them, so a stereo return is
+  0 or 2), mixes `0x240280BC` (6), matrices `0x3806800C` (2), stereo bus `0x340A80B8`. A physical
+  SEL key also sends `MVOL "Volatile"` with `[3, kind, 0]` / `[0, index, 0]` (kind 0 input, 1
+  stereo input, 2 FX return, 3 mix, 4 matrix, 6 stereo); a touchscreen selection does not, so
+  Remora follows `ChangeSelectedCH`. A DM7's port and IDs are unknown. Captures:
+  `stoatworks-labs/dante-captures`, `yamaha-dm3-editor/`.
 - **Cue over RCP (TCP 49280).** `MIXER:Current/Cue/InCh/On <ch> <y>`, and the same for StInCh,
   FxRtnCh, Mix, Mtrx and St. On a DM7 the second index is Cue A or B. The desk's NOTIFY lines are what
   Remora follows: `NOTIFY set MIXER:Current/Cue/InCh/On 4 0 1 "ON"` is input 5 on cue. Yamaha
@@ -482,8 +500,8 @@ Companion's Yamaha RCP module (v4.0.1).
   (`St/Label/Name 0`, and `2` on a DM7), and a cue on either side is that bus. On a DM3,
   `St/Label/Name 0` gave the stereo bus's name ("Stereo") and cueing it followed Main 1; the
   DM7's layout hasn't been seen.
-- Editor and StageMix share three connections between them. RCP is a separate port, and Remora
-  doesn't take one of those three.
+- Editor and StageMix share three connections between them. RCP is a separate port; on a DM3
+  Remora's SEL link is one of the three.
 
 ## Yamaha RIVAGE PM (experimental, from documents)
 

@@ -4,7 +4,9 @@ Invariants for anyone (human or agent) changing this repo.
 
 - **The console is read-only.** On the editor port send only `F0 43 3n …` requests;
   `YamahaSysEx.isReadRequest` guards every send and must keep doing so. Over RCP send only `get` and
-  `devinfo`, never `set`. To an Allen & Heath desk only Get Name and the Qu's system state request
+  `devinfo`, never `set`. On a DM3's editor port (TCP 50368) only `RequestSelectedCH` and acks of the
+  desk's own events (`YamahaDMEditor.isAllowed`): never `SetClientType`, a category open or a sync.
+  To an Allen & Heath desk only Get Name and the Qu's system state request
   (`AllenHeathMIDI.isReadRequest`). To an X32 or Wing only an address `BehringerOSC` lists, with no
   arguments (`BehringerOSC.isReadRequest`): never a value, never a blob, and never `/xremote` or
   `/*s`, which take a push slot another app may be using. Consoles are often mid-show when this runs.

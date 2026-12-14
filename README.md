@@ -55,7 +55,7 @@ macOS builds are signed and notarised by Apple, so they open normally — no Gat
 |---|---|---|---|---|
 | Yamaha QL | the selected channel (SEL) | yes, over RCP | ON keys, faders, anything on the editor link | run on a QL1 |
 | Yamaha CL | the selected channel (SEL) | yes, over RCP | as the QL | experimental: the QL's code, not tried on a CL |
-| Yamaha DM7, DM3 | the channel on cue, with **[CUE] > [SEL] Link** on | yes, over RCP | none yet | run on a DM3; the DM7 not tried |
+| Yamaha DM7, DM3 | DM3: the selected channel (SEL), over the editor port; otherwise the channel on cue, with **[CUE] > [SEL] Link** on | yes, over RCP | none yet | run on a DM3; the DM7 not tried |
 | Yamaha RIVAGE PM | the channel on cue, A or B | yes, over RCP | none yet | experimental |
 | Allen & Heath Qu | the channel on PAFL, with **Sel follows PAFL** on | yes | soft keys, any MIDI the desk sends | experimental |
 | Allen & Heath dLive, Avantis | no | yes (Avantis: inputs 1–64) | soft keys and MIDI Strips set to send MIDI | experimental |
@@ -363,6 +363,14 @@ The code is a core plus a module for each desk and each plug-in host.
 
 On main, unreleased (2026-12-14):
 
+- **Yamaha DM3: follows SEL.** RCP has no selected channel on a DM, but the editor port (TCP
+  50368) reports every SEL press, on the surface or the screen. Remora connects to it, asks once
+  for the selection (`RequestSelectedCH`) and acks what the desk sends, with none of DM3 Editor's
+  sync. Run on the DM3 (2026-12-14) with `--probe`: the selection at connect, then SEL on an
+  input, a stereo input, an FX return, mixes 1 and 2, a matrix and the stereo bus, each placed
+  and named (FX return 3 is "FX2 RTN", the second stereo return). Cue is followed again if the
+  port is missing or drops (run against `tools/fake-rcp.py` with the port closed). A DM7 still
+  follows cue.
 - **Yamaha DM3, on a desk.** Remora connected over RCP (TCP 49280), read the model and channel
   names, and followed cue on inputs 1–3 and the stereo bus (`Main 1 "Stereo"`), with **[CUE] >
   [SEL] Link** on, driving SuperRack's racks. That confirms `St` entry 0 as the stereo bus. Stereo

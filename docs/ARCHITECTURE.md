@@ -787,7 +787,7 @@ nothing has been built on it.
 |---|---|---|---|---|---|---|---|
 | Yamaha QL | `yamaha.ql` | **supported** (QL1, live show) | yes | the selected channel, editor port | RCP | `InCh/Patch`, `StInCh/Patch`, while routing is on (built, not run) | TCP 50000 + 49280 |
 | Yamaha CL | `yamaha.cl` | experimental | yes (stage 4), the QL's code | as the QL (one Yamaha spec covers both) | RCP | as the QL | TCP 50000 + 49280 |
-| Yamaha DM7, DM3 | `yamaha.dm` | **supported** (DM3; DM7 not tried) | yes | the channel on cue, with [CUE] > [SEL] Link on | RCP | none | TCP 49280 |
+| Yamaha DM7, DM3 | `yamaha.dm` | **supported** (DM3; DM7 not tried) | yes | DM3: SEL on the editor port (`ChangeSelectedCH`); otherwise the channel on cue, with [CUE] > [SEL] Link on | RCP | none | TCP 49280 + 50368 (DM3) |
 | Yamaha RIVAGE PM | `yamaha.pm` | experimental | yes (stage 4) | the channel on cue A or B | RCP, 288 inputs | not built (`InCh/Patch` A/B, `PatchSelect`) | TCP 49280 |
 | A&H Qu-16/24/32/Pac/SB | `allenheath.qu` | experimental | yes | the channel on PAFL, with Sel follows PAFL on | SysEx | source push only | TCP 51325 |
 | A&H SQ, Qu-5/6/7 | `allenheath.sq` | **supported** (SQ-5, live show; its MIDI and the Qu-5/6/7 not tried) | yes | the selected channel, remote port (`F7 … 09 0C`); learned controls over MIDI | the state's names section, and live renames | no | TCP 51326 + 51325, UDP 51320 for the model |

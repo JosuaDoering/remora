@@ -124,7 +124,8 @@ final class AllenHeathTests: XCTestCase {
     }
 }
 
-/// The DM7 and DM3, from Yamaha's manuals and the RCP parameter lists (no captures yet).
+/// The DM7 and DM3: RCP from Yamaha's manuals and parameter lists (run on a DM3), and the DM3's
+/// editor port from captures.
 final class YamahaDMTests: XCTestCase {
     func testDMFollowsCueAndReadsNamesByModel() {
         let dm = YamahaDMConsole(host: "127.0.0.1", platform: TestPlatform())
@@ -162,6 +163,134 @@ final class YamahaDMTests: XCTestCase {
         XCTAssertEqual(YamahaDM.channels(model: "DM3")["MIXER:Current/St/Label/Name"], [0: .main(1)])
         XCTAssertEqual(YamahaDM.channels(model: "DM7")["MIXER:Current/St/Label/Name"], [0: .main(1), 2: .main(2)])
         XCTAssertEqual(YamahaDM.cue["MIXER:Current/Cue/St/On"], [0: .main(1), 1: .main(1), 2: .main(2), 3: .main(2)])
+    }
+
+    // MARK: SEL over the editor port (TCP 50368), as captured on a DM3 (V3.00) on 2026-12-14
+
+    private func hex(_ h: String) -> [UInt8] {
+        var out: [UInt8] = []
+        var i = h.startIndex
+        while i < h.endIndex {
+            let j = h.index(i, offsetBy: 2)
+            out.append(UInt8(h[i..<j], radix: 16)!)
+            i = j
+        }
+        return out
+    }
+
+    // Frames copied from the capture (dante-captures yamaha-dm3-editor/dm3editor-sel-every-strip-50368).
+    private var keepAliveFromDesk: [UInt8] { hex("4545565400000030110000002b03010104140000000100000000140000000100000000310000000a4b656570416c69766500310000000100") }
+    private var keepAliveAck: [UInt8] { hex("4545565400000030110000002b03011004140000000100000000140000000100000000310000000a4b656570416c69766500310000000100") }
+    private var requestSelected: [UInt8] { hex("454556540000003811000000330301010414000000010000000014000000010000000031000000125265717565737453656c6563746564434800310000000100") }
+    private func changeSelected(_ id: UInt32) -> [UInt8] { YamahaDMEditor.event("ChangeSelectedCH", "CHINFO:\(id)") }
+
+    func testDMEditorFramesAreTheEditors() {
+        XCTAssertEqual(YamahaDMEditor.event("RequestSelectedCH"), requestSelected)
+        XCTAssertEqual(YamahaDMEditor.ack(keepAliveFromDesk), keepAliveAck)
+        XCTAssertEqual(YamahaDMEditor.event("KeepAlive", ack: true), keepAliveAck)
+        // The desk's ChangeSelectedCH for input 6, byte for byte.
+        let captured = hex("454556540000004711000000420301010414000000010000000014000000010000000031000000114368616e676553656c656374656443480031000000114348494e464f3a32303637373139313300")
+        XCTAssertEqual(changeSelected(206_771_913), captured)
+        XCTAssertEqual(YamahaDMEditor.parseEvent(captured),
+                       YamahaDMEditor.Event(name: "ChangeSelectedCH", argument: "CHINFO:206771913", fromDesk: true))
+        // Only the request and acks may go to the desk.
+        XCTAssertTrue(YamahaDMEditor.isAllowed(requestSelected))
+        XCTAssertTrue(YamahaDMEditor.isAllowed(keepAliveAck))
+        XCTAssertFalse(YamahaDMEditor.isAllowed(YamahaDMEditor.event("SetClientType", "TYPE:Editor SYNCDIR:2")))
+        XCTAssertFalse(YamahaDMEditor.isAllowed(keepAliveFromDesk))
+        XCTAssertFalse(YamahaDMEditor.isAllowed(Array("MMIX".utf8) + [0, 0, 0, 1, 0]))
+    }
+
+    func testDMEditorSplitsFrames() {
+        var buf = keepAliveFromDesk + Array(changeSelected(1)[0..<10])
+        XCTAssertEqual(YamahaDMEditor.nextFrame(&buf), keepAliveFromDesk)
+        XCTAssertNil(YamahaDMEditor.nextFrame(&buf), "half a frame waits for the rest")
+        buf += Array(changeSelected(1)[10...])
+        XCTAssertEqual(YamahaDMEditor.nextFrame(&buf), changeSelected(1))
+        XCTAssertTrue(buf.isEmpty)
+    }
+
+    /// Every strip ID seen on the desk, with what was pressed.
+    func testDM3StripIDs() {
+        let seen: [(UInt32, ConsoleChannel)] = [
+            (201_529_033, .input(1)), (205_723_337, .input(5)), (206_771_913, .input(6)),
+            (209_917_641, .input(9)), (213_063_369, .input(12)), (217_257_673, .input(16)),
+            (336_557_577, .stereo(1)), (337_606_153, .stereo(2)),
+            (403_378_444, .fxReturn(1)), (405_475_596, .fxReturn(3)),
+            (604_143_804, .mix(1)), (605_192_380, .mix(2)), (609_386_684, .mix(6)),
+            (939_950_092, .matrix(1)), (940_998_668, .matrix(2)),
+            (873_103_544, .main(1)),
+        ]
+        for (id, ch) in seen { XCTAssertEqual(YamahaDMEditor.dm3Channel(id), ch, "CHINFO \(id)") }
+        // Every ID the table makes names one channel, and nothing past the ends does.
+        var all: [UInt32: ConsoleChannel] = [:]
+        for s in YamahaDMEditor.dm3Strips {
+            for i in 0..<s.count {
+                let id = s.base + UInt32(i) << 20
+                XCTAssertNil(all[id])
+                all[id] = YamahaDMEditor.dm3Channel(id)
+            }
+            XCTAssertNil(YamahaDMEditor.dm3Channel(s.base + UInt32(s.count) << 20))
+        }
+        XCTAssertEqual(Set(all.values).count, all.count)
+        XCTAssertNil(YamahaDMEditor.dm3Channel(12345))
+    }
+
+    private func until(_ what: String, _ ok: () -> Bool) {
+        let end = Date().addingTimeInterval(2)
+        while !ok() && Date() < end { usleep(5_000) }
+        XCTAssertTrue(ok(), what)
+    }
+
+    func testDM3FollowsSELAndFallsBackToCue() {
+        let p = TestPlatform()
+        p.configureStream = { $0.connectsOnStart = true }
+        let dm = YamahaDMConsole(host: "127.0.0.1", platform: p)
+        let lock = NSLock()
+        var selected: [ConsoleChannel] = []
+        dm.onSelected = { c in lock.lock(); selected.append(c); lock.unlock() }
+        func sel() -> [ConsoleChannel] { lock.lock(); defer { lock.unlock() }; return selected }
+        dm.start()
+        let rcp = p.streams[0], editor = p.streams[1]
+        XCTAssertEqual(rcp.port, 49280)
+        XCTAssertEqual(editor.port, 50368)
+        until("RCP asks the model") { !rcp.sent.isEmpty }
+        XCTAssertFalse(editor.started, "the editor port waits for the model")
+
+        // Cue before the editor port is up is followed.
+        dm.receiveForTesting(#"OK devinfo productname "DM3""#)
+        dm.receiveForTesting(#"NOTIFY set MIXER:Current/Cue/InCh/On 1 0 1 "ON""#)
+        until("cue followed") { sel() == [.input(2)] }
+
+        // A DM3: the editor port opens and asks for the selection, nothing else.
+        until("the editor port asks") { editor.sent == [requestSelected] }
+        dm.receiveEditorForTesting(keepAliveFromDesk + changeSelected(213_063_369))
+        until("SEL followed") { sel() == [.input(2), .input(12)] }
+        XCTAssertEqual(editor.sent, [requestSelected, keepAliveAck, YamahaDMEditor.ack(changeSelected(213_063_369))])
+
+        // While SEL is followed, cue is not.
+        dm.receiveForTesting(#"NOTIFY set MIXER:Current/Cue/Mix/On 0 0 1 "ON""#)
+        dm.receiveEditorForTesting(changeSelected(605_192_380))
+        until("mix 2 by SEL") { sel().last == .mix(2) }
+        XCTAssertFalse(sel().contains(.mix(1)), "the cue was not followed")
+
+        // The editor port drops: cue again.
+        editor.closeFromServer()
+        dm.receiveForTesting(#"NOTIFY set MIXER:Current/Cue/Mtrx/On 1 0 1 "ON""#)
+        until("cue after the drop") { sel().last == .matrix(2) }
+        dm.stop()
+    }
+
+    func testDM7HasNoEditorPort() {
+        let p = TestPlatform()
+        p.configureStream = { $0.connectsOnStart = true }
+        let dm = YamahaDMConsole(host: "127.0.0.1", platform: p)
+        dm.start()
+        until("RCP asks the model") { !p.streams[0].sent.isEmpty }
+        dm.receiveForTesting(#"OK devinfo productname "DM7""#)
+        usleep(50_000)
+        XCTAssertFalse(p.streams[1].started)
+        dm.stop()
     }
 
     func testCLQLNamesLinkIgnoresCue() {

@@ -1,13 +1,16 @@
 import Foundation
 import RemoraCore
 
-/// A Yamaha DM7 or DM3, over RCP (TCP 49280) alone, read-only.
+/// A Yamaha DM7 or DM3: RCP (TCP 49280) for names and cue and, on a DM3, the editor port
+/// (TCP 50368) for the selected channel. Both read-only.
 ///
-/// Yamaha documents no way to read the selected channel on the DM series: its OSC is set-only,
-/// its MIDI is Control and Program Change, and its editor protocol is not published. What RCP
-/// does carry is cue, and the desk can tie SEL to cue (Preferences, "[CUE] > [SEL] Link"), so
-/// the channel last put on cue is the one to follow, as the Qu's PAFL is. Built from Yamaha's
-/// manuals and the RCP parameter lists; not yet run against a desk.
+/// RCP has no selected-channel parameter on a DM (the DM3's own `prminfo` list has none), but
+/// it carries cue, and the desk can tie SEL to cue (Preferences, "[CUE] > [SEL] Link"), so the
+/// channel last put on cue is one way to follow. On a DM3 there is a better one: the editor port
+/// reports every SEL (`YamahaDMEditorLink`), and while it does, cue is not followed. If the port
+/// is not there (the desk shares it with DM3 Editor and StageMix, three connections in all) or
+/// drops, Remora follows cue again. A DM7's editor port and strip IDs are not known, so a DM7 is
+/// followed by cue alone.
 public final class YamahaDMConsole: ConsoleLink {
     public var onState: ((ConsoleState) -> Void)?
     public var onNamesLink: ((Bool) -> Void)?
@@ -17,10 +20,17 @@ public final class YamahaDMConsole: ConsoleLink {
     public var onControl: ((ControlSource, Int32) -> Void)?
 
     let rcp: YamahaRCPNames
+    let editor: YamahaDMEditorLink
+    private let lock = NSLock()
+    private var editorStarted = false
+    private var running = false
+    /// Whether SEL is being followed (the editor port has placed a selection since it came up).
+    private var followingSEL = false
 
-    public init(host: String, port: UInt16 = 49280, platform: Platform) {
+    public init(host: String, port: UInt16 = 49280, editorPort: UInt16 = 50368, platform: Platform) {
         rcp = YamahaRCPNames(host: host, port: port, platform: platform, tableForModel: YamahaDM.channels(model:),
                              cue: YamahaDM.cue)
+        editor = YamahaDMEditorLink(host: host, port: editorPort, platform: platform)
         rcp.onLink = { [weak self] st in
             switch st {
             case .stopped: self?.onState?(.stopped)
@@ -30,16 +40,76 @@ public final class YamahaDMConsole: ConsoleLink {
             }
         }
         rcp.onState = { [weak self] up in self?.onNamesLink?(up) }
-        rcp.onModel = { [weak self] m in self?.onModel?(m) }
+        rcp.onModel = { [weak self] m in
+            self?.onModel?(m)
+            if m.uppercased().hasPrefix("DM3") { self?.startEditor() }
+        }
         rcp.onNames = { [weak self] n in self?.onNames?(n) }
-        rcp.onCue = { [weak self] ch in self?.onSelected?(ch) }
+        rcp.onCue = { [weak self] ch in
+            guard let self, !self.isFollowingSEL else { return }
+            self.onSelected?(ch)
+        }
+        editor.onState = { [weak self] up in
+            guard let self, !up else { return }
+            if self.setFollowingSEL(false) {
+                Log.line("Console: the DM3's editor port dropped; following cue until it is back")
+            }
+        }
+        editor.onFailed = { why in
+            Log.line("Console: no SEL from the DM3's editor port (TCP 50368: \(why)); following cue")
+        }
+        editor.onSelected = { [weak self] id in
+            guard let self else { return }
+            guard let ch = YamahaDMEditor.dm3Channel(id) else {
+                Log.line("Console: the DM3 selected a strip Remora can't place yet (CHINFO \(id))")
+                return
+            }
+            if self.setFollowingSEL(true) {
+                Log.line("Console: following SEL on the DM3's editor port (TCP 50368)")
+            }
+            self.onSelected?(ch)
+        }
     }
 
-    public func start() { rcp.start() }
-    public func stop() { rcp.stop() }
+    public func start() {
+        lock.lock(); running = true; lock.unlock()
+        rcp.start()
+    }
 
-    /// For tests: one line as the desk would send it.
+    public func stop() {
+        lock.lock()
+        running = false
+        let started = editorStarted
+        editorStarted = false
+        followingSEL = false
+        lock.unlock()
+        rcp.stop()
+        if started { editor.stop() }
+    }
+
+    private var isFollowingSEL: Bool { lock.lock(); defer { lock.unlock() }; return followingSEL }
+
+    /// Sets the flag; true if it changed.
+    private func setFollowingSEL(_ f: Bool) -> Bool {
+        lock.lock(); defer { lock.unlock() }
+        guard followingSEL != f else { return false }
+        followingSEL = f
+        return true
+    }
+
+    private func startEditor() {
+        lock.lock()
+        let go = running && !editorStarted
+        if go { editorStarted = true }
+        lock.unlock()
+        if go { editor.start() }
+    }
+
+    /// For tests: one RCP line as the desk would send it.
     public func receiveForTesting(_ line: String) { rcp.receiveForTesting(line) }
+
+    /// For tests: editor-port bytes as the desk would send them.
+    public func receiveEditorForTesting(_ bytes: [UInt8]) { editor.receiveForTesting(bytes) }
 }
 
 /// The DM series' channels as RCP numbers them (from 0), from Yamaha's RCP parameter lists.
