@@ -64,11 +64,13 @@ final class BehringerTests: XCTestCase {
         XCTAssertEqual(udp.port, 2223)
         w.receiveForTesting(osc("/?", .string("WING,192.168.1.71,PGM,wing-compact,NO_SERIAL,3.0.5-0-g0c2b9d4a:release")))
         XCTAssertEqual(model, "Wing Compact 3.0.5")
-        // A Wing answers a get with the text, the raw float and the int: the int counts.
-        w.receiveForTesting(osc("/$ctl/$stat/selidx", .string("6"), .float(5), .int(5)))
-        w.receiveForTesting(osc("/$ctl/$stat/selidx", .float(44)))
+        // A Wing answers a get with the text, the raw float and the int: the int counts. Its
+        // numbering starts at 1, so 1 is InCh 1 and not InCh 2.
+        w.receiveForTesting(osc("/$ctl/$stat/selidx", .string("1"), .float(0), .int(1)))
+        w.receiveForTesting(osc("/$ctl/$stat/selidx", .string("1"), .float(0), .int(1)))
+        w.receiveForTesting(osc("/$ctl/$stat/selidx", .string("41"), .float(40.0 / 75), .int(41)))
         w.receiveForTesting(osc("/$ctl/$stat/selidx", .int(65)))
-        XCTAssertEqual(selected, [.input(6), .aux(5), .main(2)])
+        XCTAssertEqual(selected, [.input(1), .aux(1), .main(1)])
         w.receiveForTesting(osc("/ch/1/name", .string("Kick")))
         w.receiveForTesting(osc("/mtx/8/name", .string("Delay")))
         wait(for: [named], timeout: 2)
@@ -177,9 +179,9 @@ final class BehringerTests: XCTestCase {
                                             47: .fxReturn(8), 48: .mix(1), 63: .mix(16), 64: .matrix(1), 69: .matrix(6),
                                             70: .main(1), 71: .main(2), 72: nil, -1: nil]
         for (i, ch) in x32 { XCTAssertEqual(BehringerOSC.channel(.x32, selidx: i), ch, "x32 \(i)") }
-        let wing: [Int: ConsoleChannel?] = [0: .input(1), 39: .input(40), 40: .aux(1), 47: .aux(8), 48: .mix(1),
-                                             63: .mix(16), 64: .main(1), 67: .main(4), 68: .matrix(1), 75: .matrix(8),
-                                             76: nil]
+        let wing: [Int: ConsoleChannel?] = [0: nil, 1: .input(1), 40: .input(40), 41: .aux(1), 48: .aux(8),
+                                             49: .mix(1), 64: .mix(16), 65: .main(1), 68: .main(4), 69: .matrix(1),
+                                             76: .matrix(8), 77: nil]
         for (i, ch) in wing { XCTAssertEqual(BehringerOSC.channel(.wing, selidx: i), ch, "wing \(i)") }
         XCTAssertEqual(BehringerOSC.names(.x32).count, 72)
         XCTAssertEqual(BehringerOSC.names(.wing).count, 76)

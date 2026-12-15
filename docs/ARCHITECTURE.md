@@ -794,7 +794,7 @@ nothing has been built on it.
 | A&H Avantis | `allenheath.avantis` | experimental | yes (stage 4), the dLive's code | no: names + learned controls | SysEx, inputs 1–64 | no | TCP 51325 |
 | A&H dLive | `allenheath.dlive` | experimental | yes | no: names + learned controls | SysEx, inputs 1–128 | no | TCP 51325, no TLS |
 | Behringer X32, Midas M32 | `behringer.x32` | **supported** (users' reports) | yes (stage 4) | `/-stat/selidx` (0–71), polled | `/ch/NN/config/name` and the like (12 characters) | not built (`config/source`, `/config/routing`, `/outputs/*/src`) | UDP 10023 |
-| Behringer Wing | `behringer.wing` | experimental | yes (stage 4) | `/$ctl/$stat/selidx` (0–75), polled | `/ch/N/name` and the like | not built (`/ch/N/in/conn/*`, `/io/in/*/name`) | UDP 2223 |
+| Behringer Wing | `behringer.wing` | experimental | yes (stage 4) | `/$ctl/$stat/selidx` (1–76), polled | `/ch/N/name` and the like | not built (`/ch/N/in/conn/*`, `/io/in/*/name`) | UDP 2223 |
 
 - **Shared code.**
   - CL and QL are one implementation listed twice. A CL is labelled as untried without changing a
@@ -828,7 +828,7 @@ nothing has been built on it.
   - **never** blobs;
   - `/*s`, only if the user opts in: not built. Wing keeps a single subscription and the newest
     wins, so it would knock Companion off.
-  - The order of `selidx` is inferred from the channel counts, not documented.
+  - `selidx` counts from 1 on a Wing (1–76) and from 0 on an X32 (0–71).
 
 ### Plug-in hosts
 

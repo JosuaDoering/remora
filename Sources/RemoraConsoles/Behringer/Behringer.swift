@@ -9,8 +9,9 @@ import RemoraCore
 /// - WING Remote Protocols V3.0.5-1, for firmware 3.0.5 and later.
 ///
 /// Neither has met a desk here: both are experimental. One Wing Compact user's report (2026-11-15)
-/// is all the field evidence: input channels followed the selection and mix and matrix names came
-/// through, but channels with custom link on showed no name, hence `WingLink`.
+/// is all the field evidence on names: input channels followed the selection and mix and matrix
+/// names came through, but channels with custom link on showed no name (hence `WingLink`). A
+/// second report (2026-12-15) settled the selection's numbering: a Wing counts from 1, not from 0.
 ///
 /// Remora asks; it never sets. An address sent with no arguments is a read on both desks, and
 /// every message `BehringerOSC.isReadRequest` passes is one of a fixed list of addresses with no
@@ -355,8 +356,10 @@ public enum BehringerOSC {
     /// The channel a `selidx` answer means.
     /// - X32, as documented: 0–31 channels, 32–39 aux ins, 40–47 FX returns (1L to 4R), 48–63
     ///   buses, 64–69 matrices, 70 main LR, 71 mono/centre.
-    /// - Wing, inferred from the channel counts and not documented: 0–39 channels, 40–47 aux,
-    ///   48–63 buses, 64–67 mains, 68–75 matrices.
+    /// - Wing, as documented ("Channel strip selected ID", 1..76): 1–40 channels, 41–48 aux,
+    ///   49–64 buses, 65–68 mains, 69–76 matrices. It counts from 1, unlike the X32: a Wing answers
+    ///   1 for InCh 1 (a user's desk, 2026-12-15; the simulator answers the same). Remora counted
+    ///   from 0, so every selection showed as the channel one along.
     public static func channel(_ f: Family, selidx i: Int) -> ConsoleChannel? {
         switch (f, i) {
         case (.x32, 0...31): return .input(i + 1)
@@ -365,11 +368,11 @@ public enum BehringerOSC {
         case (.x32, 48...63): return .mix(i - 47)
         case (.x32, 64...69): return .matrix(i - 63)
         case (.x32, 70...71): return .main(i - 69)
-        case (.wing, 0...39): return .input(i + 1)
-        case (.wing, 40...47): return .aux(i - 39)
-        case (.wing, 48...63): return .mix(i - 47)
-        case (.wing, 64...67): return .main(i - 63)
-        case (.wing, 68...75): return .matrix(i - 67)
+        case (.wing, 1...40): return .input(i)
+        case (.wing, 41...48): return .aux(i - 40)
+        case (.wing, 49...64): return .mix(i - 48)
+        case (.wing, 65...68): return .main(i - 64)
+        case (.wing, 69...76): return .matrix(i - 68)
         default: return nil
         }
     }
