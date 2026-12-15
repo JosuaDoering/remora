@@ -705,7 +705,7 @@ Nothing here has been run against a desk. Source: Patrick-Gilles Maillot's WING 
   ID", 1..76): 1–40 channels, 41–48 aux, 49–64 buses, 65–68 mains, 69–76 matrices. Unlike the X32
   it counts from 1: a Wing answers 1 for InCh 1. Remora 0.8.0 and earlier counted from 0, so every
   selection showed as the channel one along (InCh 1 as InCh 2). A user reported it on a real Wing
-  (firmware not recorded), and the simulator answers the same.
+  (firmware 3.1.2), and the simulator answers the same.
 - **Polled, not pushed.** A Wing keeps one OSC subscription (`/*s`), and a new one replaces the old,
   so taking it would knock Companion or another app off the desk. Remora polls, as on the X32, with
   the same timings.
