@@ -377,12 +377,15 @@ public enum BehringerOSC {
         }
     }
 
-    /// A number from an answer: the int if there is one (a Wing answers a get with a string, the
-    /// raw float and the int), else a float, else a string that is a number.
+    /// A number from an answer: a string that is a number first, then the int, then a float. A
+    /// Wing answers a get on a one-based number with `,sfi`: the text is the value the user sees
+    /// (1–76 for `selidx`, 1–N for an input connection), the float is its normalized raw value,
+    /// and the int is the raw zero-based index. Taking the int put every Wing number one along
+    /// (the real firmware's `selidx` for InCh 1 is "1", 0.0, 0), so the text wins.
     public static func number(_ args: [OSC.Arg]) -> Int? {
+        for a in args { if case .string(let s) = a, let v = Int(s.trimmingCharacters(in: .whitespaces)) { return v } }
         for a in args { if case .int(let v) = a { return Int(v) } }
         for a in args { if case .float(let v) = a, v.isFinite { return Int(v.rounded()) } }
-        for a in args { if case .string(let s) = a, let v = Int(s.trimmingCharacters(in: .whitespaces)) { return v } }
         return nil
     }
 

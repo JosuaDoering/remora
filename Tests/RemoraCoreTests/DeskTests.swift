@@ -64,11 +64,12 @@ final class BehringerTests: XCTestCase {
         XCTAssertEqual(udp.port, 2223)
         w.receiveForTesting(osc("/?", .string("WING,192.168.1.71,PGM,wing-compact,NO_SERIAL,3.0.5-0-g0c2b9d4a:release")))
         XCTAssertEqual(model, "Wing Compact 3.0.5")
-        // A Wing answers a get with the text, the raw float and the int: the int counts. Its
-        // numbering starts at 1, so 1 is InCh 1 and not InCh 2.
-        w.receiveForTesting(osc("/$ctl/$stat/selidx", .string("1"), .float(0), .int(1)))
-        w.receiveForTesting(osc("/$ctl/$stat/selidx", .string("1"), .float(0), .int(1)))
-        w.receiveForTesting(osc("/$ctl/$stat/selidx", .string("41"), .float(40.0 / 75), .int(41)))
+        // A Wing answers a get with ",sfi": the text is the value the user sees, counting from 1
+        // (1 is InCh 1 and not InCh 2), and the int is the raw zero-based index (real firmware
+        // 3.1.2 answers InCh 1 with "1", 0.0, 0). The text counts.
+        w.receiveForTesting(osc("/$ctl/$stat/selidx", .string("1"), .float(0), .int(0)))
+        w.receiveForTesting(osc("/$ctl/$stat/selidx", .string("1"), .float(0), .int(0)))
+        w.receiveForTesting(osc("/$ctl/$stat/selidx", .string("41"), .float(40.0 / 75), .int(40)))
         w.receiveForTesting(osc("/$ctl/$stat/selidx", .int(65)))
         XCTAssertEqual(selected, [.input(1), .aux(1), .main(1)])
         w.receiveForTesting(osc("/ch/1/name", .string("Kick")))
