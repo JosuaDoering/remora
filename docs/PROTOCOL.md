@@ -682,7 +682,9 @@ Nothing here has been run against a desk. Source: Patrick-Gilles Maillot's WING 
   - `/?`, answered with one string, `WING,<ip>,<name>,<model>,<serial>,<firmware>`. The model is
     ngc-full (a Wing), wing-compact or wing-rack;
   - `/$ctl/$stat/selidx`, the selected channel, 1–76 counting from 1. A get on a number answers
-    `,sfi` (the text, the float and the int), and Remora takes the int;
+    `,sfi`: the text is the value the user sees (1-based), the float is its normalized raw value
+    and the int is the zero-based raw index (on firmware 3.1.2, InCh 1 answers `"1"`, `0.0`, `0`).
+    Remora takes the text, so it counts from 1 without shifting the channel;
   - the names, each answered `,s`: `/ch/1/name` to `/ch/40/name`, `/aux/1`–`8`, `/bus/1`–`16`,
     `/main/1`–`4` and `/mtx/1`–`8`;
   - for each channel (1–40) and aux (1–8), its custom link `clink` (0 or 1) and main input
@@ -703,9 +705,11 @@ Nothing here has been run against a desk. Source: Patrick-Gilles Maillot's WING 
   Turning custom link off made the names appear, which is what led to reading the link.
 - **The selection's numbering (2026-12-15).** 1–76, as the document says ("Channel strip selected
   ID", 1..76): 1–40 channels, 41–48 aux, 49–64 buses, 65–68 mains, 69–76 matrices. Unlike the X32
-  it counts from 1: a Wing answers 1 for InCh 1. Remora 0.8.0 and earlier counted from 0, so every
-  selection showed as the channel one along (InCh 1 as InCh 2). A user reported it on a real Wing
-  (firmware 3.1.2), and the simulator answers the same.
+  it counts from 1: a Wing answers 1 for InCh 1. The get's int is the zero-based raw index, so
+  taking it (as Remora 0.8.0 and earlier did, with a 0-based mapping) shifted every selection one
+  along (InCh 1 as InCh 2), and taking it with a 1-based mapping dropped InCh 1 and shifted the
+  rest back one. Remora now takes the answer's text, which is the 1-based value (a real Wing on
+  firmware 3.1.2, and the simulator answers the same).
 - **Polled, not pushed.** A Wing keeps one OSC subscription (`/*s`), and a new one replaces the old,
   so taking it would knock Companion or another app off the desk. Remora polls, as on the X32, with
   the same timings.

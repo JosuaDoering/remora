@@ -106,7 +106,7 @@ public enum RemoraConsoles {
     public static let behringerWing = ConsoleModuleEntry(ModuleInfo(
         id: "behringer.wing", kind: .console,
         title: "Behringer Wing", product: "Wing", maker: "Behringer", status: .experimental,
-        about: "OSC over UDP (port 2223). Remora asks the desk which channel is selected five times a second, and reads the names of channels, aux, buses, mains and matrices. It only asks: it never sends a value, and it leaves the Wing's one OSC subscription to whatever has it (Companion, say). From the WING Remote Protocols document, for firmware 3.0.5 on. The order of the selection's numbers is worked out from the channel counts: the document doesn't give it.",
+        about: "OSC over UDP (port 2223). Remora asks the desk which channel is selected five times a second, and reads the names of channels, aux, buses, mains and matrices. It only asks: it never sends a value, and it leaves the Wing's one OSC subscription to whatever has it (Companion, say). From the WING Remote Protocols document, for firmware 3.0.5 on. The selected strip's ID counts from 1 (1–76): 1–40 channels, 41–48 aux, 49–64 buses, 65–68 mains, 69–76 matrices.",
         platforms: [.macOS, .windows, .linux], reach: .network, capabilities: [.follows, .names])
     ) { c in LinkConsoleModule(BehringerConsole(family: .wing, host: c.consoleHost, platform: c.platform)) }
 }

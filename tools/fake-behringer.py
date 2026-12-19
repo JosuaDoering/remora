@@ -10,9 +10,9 @@ read (/-action, /-prefs, and the rest).
   fake-behringer.py --desk x32 --script "1:16,2:17,3:33,4:70" [--for 15] [--quiet-after 8]
 
 Script times are seconds after the first request; values are selidx numbers. X32: channel 1 = 0,
-aux in 1 = 32, FX return 1 = 40, bus 1 = 48, matrix 1 = 64, main LR = 70, mono = 71. Wing:
-channel 1 = 0, aux 1 = 40, bus 1 = 48, main 1 = 64, matrix 1 = 68 (the Wing's order is inferred
-from the channel counts, not documented).
+aux in 1 = 32, FX return 1 = 40, bus 1 = 48, matrix 1 = 64, main LR = 70, mono = 71. Wing (the
+document's "Channel strip selected ID", 1-76): channel 1 = 1, aux 1 = 41, bus 1 = 49, main 1 = 65,
+matrix 1 = 69.
 
 On the Wing, channels 1-4 have custom link on, so their own names are empty and the names
 ("Kick In", "Kick Out", "Snare Top", "Snare Bot") are on local inputs 1-4, /io/in/LCL/<n>/name.
@@ -24,13 +24,14 @@ import argparse, socket, struct, sys, time
 ap = argparse.ArgumentParser()
 ap.add_argument("--desk", choices=("x32", "wing"), default="x32")
 ap.add_argument("--script", default="")
-ap.add_argument("--start", type=int, default=0, help="selidx before the script")
+ap.add_argument("--start", type=int, default=None, help="selidx before the script (default: 0 on X32, 1 on Wing)")
 ap.add_argument("--quiet-after", type=float, default=None, help="stop answering after N s")
 ap.add_argument("--for", dest="duration", type=float, default=15)
 ap.add_argument("--port", type=int, default=None)
 a = ap.parse_args()
 x32 = a.desk == "x32"
 port = a.port or (10023 if x32 else 2223)
+start = a.start if a.start is not None else (0 if x32 else 1)
 script = [(float(t), int(v)) for t, v in (s.split(":") for s in a.script.split(",") if s)]
 
 # The QL fake's names, on the first 32 channels.
@@ -69,7 +70,8 @@ else:
             linked = int(node == "ch" and n in LINKED)
             names[f"/{node}/{n}/clink"] = (str(linked), float(linked), linked)
             names[f"/{node}/{n}/in/conn/grp"] = group if n <= 24 or node == "aux" else "OFF"
-            names[f"/{node}/{n}/in/conn/in"] = (str(n), float(n), n)
+            # As the Wing answers numbers: the text is the 1-based value, the int the raw 0-based index.
+            names[f"/{node}/{n}/in/conn/in"] = (str(n), float(n - 1) / 75, n - 1)
     # The input sources' names (WING Remote Protocols V3.0.5-1, /io/in).
     SOURCES = {"LCL": 24, "AUX": 8, "A": 48, "B": 48, "C": 48, "SC": 32, "USB": 48, "CRD": 64,
                "MOD": 64, "PLAY": 4, "AES": 2, "USR": 48, "OSC": 2}
@@ -80,7 +82,7 @@ ALLOWED = set(names) | {IDENTIFY, SELECTION}
 
 t0 = time.time()
 violations, asked, answered = [], {"identify": 0, "selection": 0, "names": 0}, 0
-state = {"sel": a.start}
+state = {"sel": start}
 
 
 def log(*x):
@@ -124,7 +126,8 @@ def why_not_a_read(m):
 
 
 def selection(v):
-    return osc(SELECTION, v) if x32 else osc(SELECTION, str(v), float(v), v)
+    # The Wing's int is the raw zero-based index while its text is the 1-based value the user sees.
+    return osc(SELECTION, v) if x32 else osc(SELECTION, str(v), float(v - 1) / 75, v - 1)
 
 
 def identity():
